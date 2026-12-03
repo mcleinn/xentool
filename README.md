@@ -1,12 +1,5 @@
 # xentool
 
-**Related projects:**
-
-- [openxen](https://github.com/mcleinn/openxen): the keyboard itself (module hardware, firmware, layouts) and the tutor MCP server
-- [xentool](https://github.com/mcleinn/xentool): the program that plays it (and Exquis and Wooting controllers): notes, tuning, LEDs, and the API the tutor uses (this repository)
-- [openxen-aitutor](https://github.com/mcleinn/openxen-aitutor): a video-call tutor (MCP client) that teaches at the keyboard through openxen's tutor (MCP server)
-- [freexen](https://github.com/mcleinn/freexen): the predecessor, superseded by openxen + xentool; its case files are still useful
-
 A microtonal-tuning bridge for two expressive MIDI controllers:
 
 - **Exquis** — Intuitive Instruments' 61-pad MPE hex grid (single or multi-board).
@@ -22,6 +15,13 @@ and the live overview.
 
 It runs on Windows, Linux (including Patchbox OS / Raspberry Pi), and
 macOS.
+
+**Related projects:**
+
+- [openxen](https://github.com/mcleinn/openxen): the keyboard itself (module hardware, firmware, layouts) and the tutor MCP server
+- [xentool](https://github.com/mcleinn/xentool): the program that plays it (and Exquis and Wooting controllers): notes, tuning, LEDs, and the API the tutor uses (this repository)
+- [openxen-aitutor](https://github.com/mcleinn/openxen-aitutor): a video-call tutor (MCP client) that teaches at the keyboard through openxen's tutor (MCP server)
+- [freexen](https://github.com/mcleinn/freexen): the predecessor, superseded by openxen + xentool; its case files are still useful
 
 ---
 
