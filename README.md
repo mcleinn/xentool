@@ -643,6 +643,8 @@ bundled SC piano patch defaults to ±2.
 Experimental. `xentool serve <file.otn>` plays the openxen keyboard: five USB modules of
 56 Hall-effect keys which together are a Lumatone keyfield (`.otn` layouts, MTS-ESP, LEDs
 in the layout colours). Settings are in the `openxen` section of `settings.json`.
+The keyboard itself (hardware, firmware, layouts, tutor) is the
+[openxen](https://github.com/mcleinn/openxen) project.
 
 ### Board order
 
@@ -718,8 +720,9 @@ HUD's right-edge strip.
 program on the same machine follow and steer a playing session. The endpoints and the JSON
 are the same for every keyboard; a client reads `/api/setup` and needs to know nothing else
 about the device. It was built for the
-openxen tutor, an MCP server through which a language model teaches at the keyboard, but it
-knows nothing about tutoring. It listens on `127.0.0.1` only.
+openxen tutor ([openxen](https://github.com/mcleinn/openxen), `host/tutor`), an MCP server through which a
+language model teaches at the keyboard; [openxen-aitutor](https://github.com/mcleinn/openxen-aitutor) is a
+video-call tutor built on it. The API itself knows nothing about tutoring. It listens on `127.0.0.1` only.
 
 | Endpoint | |
 |---|---|
