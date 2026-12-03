@@ -650,7 +650,7 @@ bundled SC piano patch defaults to ±2.
 
 ## openxen backend
 
-Experimental. `xentool serve <file.otn>` plays the openxen keyboard: five USB modules of
+`xentool serve <file.otn>` plays the openxen keyboard: five USB modules of
 56 Hall-effect keys which together are a Lumatone keyfield (`.otn` layouts, MTS-ESP, LEDs
 in the layout colours). Settings are in the `openxen` section of `settings.json`.
 The keyboard itself (hardware, firmware, layouts, tutor) is the
