@@ -1,14 +1,17 @@
 # xentool
 
-A microtonal-tuning bridge for two expressive MIDI controllers:
+A microtonal-tuning bridge for three expressive controllers:
 
+- **openxen** — the [openxen](https://github.com/mcleinn/openxen) keyboard: five 56-key Hall-effect
+  modules that together form a Lumatone keyfield, with analog key depth, velocity, pressure and
+  per-key LEDs.
 - **Exquis** — Intuitive Instruments' 61-pad MPE hex grid (single or multi-board).
 - **Wooting** — analog gaming keyboards repurposed as a velocity- and
   pressure-sensitive isomorphic controller (the [xenwooting](https://github.com/mcleinn/xenwooting)
   use case).
 
 Plug the controller into your computer, point xentool at a layout file
-(`.xtn` or `.wtn`), and any MIDI synth on the other end plays in any
+(`.otn`, `.xtn` or `.wtn`), and any MIDI synth on the other end plays in any
 EDO you like — 12, 24, 31, 53, your choice. xentool handles the
 microtonal retuning, LED colours, expressive MPE / aftertouch routing,
 and the live overview.
