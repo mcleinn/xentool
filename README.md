@@ -748,8 +748,11 @@ video-call tutor built on it. The API itself knows nothing about tutoring. It li
 | `GET /api/boards` | Which device plays which board: `modules` (`board`, `serial`, `pinned`; also in `/api/setup`), and `reassign`: whether the order can be changed while serving (openxen) |
 | `POST /api/boards` | `{"assign": [{"serial", "board"}, ..], "pins": [{"serial", "board"}, ..]}`: move connected modules to other boards at once (their sounding notes are released, colours and key mapping follow, a `setup` event is sent); `pins` replaces the pinning used for modules that connect later. `501` where the order is fixed. `xentool boards` uses it and writes the settings file itself |
 
-While an overlay is shown, the module's own press highlight is switched off and the LED
-screensaver is held off.
+While an overlay is shown, the module's own press highlight is switched off. The overlay
+does not hold the LED screensaver off: after the idle time the screensaver switches every
+LED off, the overlay included, and keeps it. The next key press or API command brings the
+layout colours and the overlay back as they are by then (an overlay changed while the LEDs
+are off wakes them, being an API command).
 
 ### Wooting keyboards
 

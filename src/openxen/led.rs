@@ -116,6 +116,8 @@ struct ModuleLeds {
     dim: f32,
     /// Some module shows an overlay (see `Scheduler::refresh`).
     overlay_active: bool,
+    /// Screensaver: everything dark (base and overlay are kept and come back on wake).
+    blank: bool,
     /// What the module should show: base, dimmed if asked, with the overlay on top.
     desired: Frame,
     frame_dirty: bool,
@@ -130,6 +132,13 @@ impl ModuleLeds {
     }
 
     fn recompose(&mut self) {
+        if self.blank {
+            if self.desired != [(0, 0, 0); KEYS] {
+                self.desired = [(0, 0, 0); KEYS];
+                self.frame_dirty = true;
+            }
+            return;
+        }
         let dim = self.dim;
         let scale = |v: u8| (v as f32 * dim).round() as u8;
         let mut f = self.base;
@@ -154,6 +163,8 @@ pub struct Scheduler {
     modules: HashMap<Arc<str>, ModuleLeds>,
     /// Brightness factor of the base colours while an overlay is shown; None = unchanged.
     dim_base: Option<f32>,
+    /// Screensaver: all modules dark, also those that connect meanwhile.
+    blank: bool,
 }
 
 impl Scheduler {
@@ -163,6 +174,7 @@ impl Scheduler {
             overlay: [None; KEYS],
             dim: 1.0,
             overlay_active: false,
+            blank: self.blank,
             desired: [(0, 0, 0); KEYS],
             frame_dirty: false,
             sent_config: None,
@@ -186,6 +198,16 @@ impl Scheduler {
         for m in self.modules.values_mut() {
             m.overlay_active = active;
             m.dim = dim;
+            m.recompose();
+        }
+    }
+
+    /// Screensaver: `true` switches every LED off, overlay included; `false` shows base and
+    /// overlay again as they are now (changes made meanwhile are kept, not shown).
+    pub fn set_blank(&mut self, blank: bool) {
+        self.blank = blank;
+        for m in self.modules.values_mut() {
+            m.blank = blank;
             m.recompose();
         }
     }
@@ -297,6 +319,8 @@ pub enum LedMsg {
     Pixel { serial: Arc<str>, key: u8, rgb: Rgb },
     /// Overlay update from the local API (see `Scheduler::set_overlay`).
     Overlay { serial: Arc<str>, set: Vec<(u8, Rgb)>, clear: OverlayClear, dim_base: Option<f32> },
+    /// Screensaver on (all LEDs off, overlay included) or off (see `Scheduler::set_blank`).
+    Blank(bool),
 }
 
 pub fn spawn_worker(rx: Receiver<LedMsg>) -> thread::JoinHandle<()> {
@@ -319,6 +343,7 @@ pub fn spawn_worker(rx: Receiver<LedMsg>) -> thread::JoinHandle<()> {
                     Ok(LedMsg::Frame { serial, frame }) => sched.set_frame(&serial, &frame),
                     Ok(LedMsg::Pixel { serial, key, rgb }) => sched.set_pixel(&serial, key as usize, rgb),
                     Ok(LedMsg::Overlay { serial, set, clear, dim_base }) => sched.set_overlay(&serial, &set, &clear, dim_base),
+                    Ok(LedMsg::Blank(b)) => sched.set_blank(b),
                     Err(RecvTimeoutError::Timeout) => {}
                     Err(RecvTimeoutError::Disconnected) => return,
                 }
@@ -476,6 +501,39 @@ mod tests {
         s.set_overlay("A", &[(200, (9, 9, 9))], &OverlayClear::Keys(vec![99]), None);
         s.set_overlay("nope", &[(1, (9, 9, 9))], &OverlayClear::All, None);
         assert!(s.due(t(100)).is_empty());
+    }
+
+    #[test]
+    fn blank_hides_base_and_overlay_and_wake_shows_both_as_they_are_now() {
+        let mut s = Scheduler::default();
+        let t = |ms: u64| Instant::now() + Duration::from_millis(ms);
+        s.attach("A".into());
+        s.set_config(cfg());
+        s.set_frame("A", &[(10, 20, 30); KEYS]);
+        s.set_overlay("A", &[(3, (255, 0, 0))], &OverlayClear::None, None);
+        s.due(t(0));
+        s.set_blank(true);
+        let d = s.due(t(20));
+        assert_eq!(shown(frames(&d), 3), (0, 0, 0));
+        assert_eq!(shown(frames(&d), 5), (0, 0, 0));
+        // changes while blank stay dark, also on a module that connects meanwhile
+        s.set_overlay("A", &[(4, (0, 255, 0))], &OverlayClear::None, None);
+        s.set_frame("A", &[(1, 1, 1); KEYS]);
+        s.attach("B".into());
+        s.set_frame("B", &[(7, 7, 7); KEYS]);
+        s.due(t(40));
+        for m in s.modules.values() {
+            assert_eq!(m.desired, [(0, 0, 0); KEYS]);
+            assert!(!m.frame_dirty);
+        }
+        s.set_blank(false);
+        let d = s.due(t(60));
+        let a = &d.iter().find(|(n, _)| &**n == "A").expect("A").1;
+        let b = &d.iter().find(|(n, _)| &**n == "B").expect("B").1;
+        assert_eq!(shown(a, 3), (255, 0, 0));
+        assert_eq!(shown(a, 4), (0, 255, 0));
+        assert_eq!(shown(a, 5), (1, 1, 1));
+        assert_eq!(shown(b, 9), (7, 7, 7));
     }
 
     #[test]

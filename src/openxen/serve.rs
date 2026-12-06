@@ -411,10 +411,6 @@ impl ApiLink {
         });
     }
 
-    fn overlay_active(&self) -> bool {
-        self.overlay.is_active()
-    }
-
     /// Send a board its part of the overlay (after it connected). `replace`: the module may
     /// show another board's overlay (it was moved), so it is sent even when it is empty.
     fn resend_overlay(&self, board: u8, serial: &Arc<str>, replace: bool, led_tx: &crossbeam_channel::Sender<LedMsg>) {
@@ -702,14 +698,15 @@ pub fn cmd_serve_ltn(
 
         let pressed = drain(&ev_rx, &mut modules, &mut boards, &settings, &params, &profile, &wtn, &mut midi, &log_tx, &led_tx, api.as_ref());
         let sounding = modules.values().any(|m| m.sounding.iter().any(|s| s.is_some()));
-        // An API command wakes the LEDs like a key press, and an overlay keeps them on.
-        let (api_command, overlay_on) = match api.as_mut() {
+        // An API command wakes the LEDs like a key press. An overlay alone does not keep them
+        // on: lights a client left on would never let the screensaver start (2026-12-06).
+        let api_command = match api.as_mut() {
             Some(a) => {
                 let any = a.apply_commands(&boards, &wtn, &mut midi, &led_tx);
                 a.tick_notes(Instant::now(), &mut midi);
-                (any, a.overlay_active())
+                any
             }
-            None => (false, false),
+            None => false,
         };
         // The API asked for another layout (tuning): everything that sounds is released, the
         // synth gets the new tuning, the keys their new colours, clients a new description.
@@ -811,17 +808,15 @@ pub fn cmd_serve_ltn(
             }
             a.publish_boards(&boards, &settings.boards);
         }
-        match screensaver.tick(Instant::now(), pressed || api_command, sounding || overlay_on) {
+        // The screensaver switches every LED off, the overlay included, and keeps both: on wake
+        // the layout colours and the overlay come back as they are by then.
+        match screensaver.tick(Instant::now(), pressed || api_command, sounding) {
             Some(ScreensaverChange::Blank) => {
-                for serial in boards.values() {
-                    let _ = led_tx.send(LedMsg::Frame { serial: serial.clone(), frame: Box::new([(0, 0, 0); led::KEYS]) });
-                }
+                let _ = led_tx.send(LedMsg::Blank(true));
                 let _ = log_tx.try_send("screensaver: LEDs off (idle)".to_string());
             }
             Some(ScreensaverChange::Wake) => {
-                for (b, serial) in boards.iter() {
-                    let _ = led_tx.send(LedMsg::Frame { serial: serial.clone(), frame: Box::new(board_frame(&wtn, *b)) });
-                }
+                let _ = led_tx.send(LedMsg::Blank(false));
                 let _ = log_tx.try_send("screensaver: wake".to_string());
             }
             None => {}
