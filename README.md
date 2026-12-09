@@ -599,7 +599,9 @@ Loads the layout, paints LEDs, registers as MTS-ESP master, and runs
 a 1 kHz polling hot loop that reads per-key analog depths and emits
 velocity-mapped Note On/Off + continuous poly-pressure on a virtual
 MIDI port. Terminal UI shows currently-held notes and event log;
-press `q` to quit.
+press `q` to quit. On Linux the event log also goes to the systemd journal
+(`journalctl --user -u <service>`, or `journalctl -t xentool`), where it is
+kept; the screen shows only the last lines.
 
 **MIDI output port:**
 

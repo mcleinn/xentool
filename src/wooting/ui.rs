@@ -89,6 +89,8 @@ pub fn run_wooting_serve_ui(
     let mut last_snapshot: WootingSnapshot = WootingSnapshot::default();
     let mut log_lines: Vec<String> = Vec::with_capacity(256);
     const LOG_CAP: usize = 256;
+    // the panel keeps only the last lines; the journal keeps them all (Linux)
+    let journal = crate::journal::Journal::open();
 
     let result = loop {
         // Pull all currently-pending snapshots; keep the newest. Pull pending
@@ -99,6 +101,7 @@ pub fn run_wooting_serve_ui(
             got_anything = true;
         }
         while let Ok(line) = log_rx.try_recv() {
+            journal.line(&line);
             log_lines.push(line);
             if log_lines.len() > LOG_CAP {
                 let drop_n = log_lines.len() - LOG_CAP;

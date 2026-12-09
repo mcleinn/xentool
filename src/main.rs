@@ -6,6 +6,7 @@ mod edit;
 mod exquis;
 mod geometry;
 mod hud;
+mod journal;
 mod layout_text;
 mod layouts;
 mod logging;
